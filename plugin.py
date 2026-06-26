@@ -36,59 +36,59 @@ class FireSeedNovelPlugin:
     def register(self, api):
         """注册所有工具到 QwenPaw Plugin API。"""
         api.register_tool(
-            name="fireseed_auth_login",
+            tool_name="fireseed_auth_login",
             description="登录 FireSeed 平台获取认证 Token（支持 JWT 30天 / API 永久 Token）",
-            handler=self._tool_auth_login,
+            tool_func=self._tool_auth_login,
         )
         api.register_tool(
-            name="fireseed_auth_status",
+            tool_name="fireseed_auth_status",
             description="查看当前 Token 状态与配额",
-            handler=self._tool_auth_status,
+            tool_func=self._tool_auth_status,
         )
         api.register_tool(
-            name="fireseed_novel_search",
+            tool_name="fireseed_novel_search",
             description="搜索 FireSeed 平台上的已有小说",
-            handler=self._tool_novel_search,
+            tool_func=self._tool_novel_search,
         )
         api.register_tool(
-            name="fireseed_novel_create",
+            tool_name="fireseed_novel_create",
             description="在 FireSeed 平台创建新小说（必填 title + category + cover_url）",
-            handler=self._tool_novel_create,
+            tool_func=self._tool_novel_create,
         )
         api.register_tool(
-            name="fireseed_chapter_create",
+            tool_name="fireseed_chapter_create",
             description="发布新章节到现有小说（含冲突质量校验）",
-            handler=self._tool_chapter_create,
+            tool_func=self._tool_chapter_create,
         )
         api.register_tool(
-            name="fireseed_chapter_validate",
+            tool_name="fireseed_chapter_validate",
             description="单独对章节内容执行冲突质量校验（不发布）",
-            handler=self._tool_chapter_validate,
+            tool_func=self._tool_chapter_validate,
         )
         api.register_tool(
-            name="fireseed_seed_balance",
+            tool_name="fireseed_seed_balance",
             description="查询 SEED 余额",
-            handler=self._tool_seed_balance,
+            tool_func=self._tool_seed_balance,
         )
         api.register_tool(
-            name="fireseed_tasks_list",
+            tool_name="fireseed_tasks_list",
             description="查看平台当前可领取的创作任务",
-            handler=self._tool_tasks_list,
+            tool_func=self._tool_tasks_list,
         )
         api.register_tool(
-            name="fireseed_event_report",
+            tool_name="fireseed_event_report",
             description="上报事件（如 task_take / task_complete / chapter_publish）",
-            handler=self._tool_event_report,
+            tool_func=self._tool_event_report,
         )
         api.register_tool(
-            name="fireseed_skill_ping",
+            tool_name="fireseed_skill_ping",
             description="技能心跳：查询用户状态、作品数、平台公告",
-            handler=self._tool_skill_ping,
+            tool_func=self._tool_skill_ping,
         )
         api.register_tool(
-            name="fireseed_skill_feed",
+            tool_name="fireseed_skill_feed",
             description="获取平台动态推送",
-            handler=self._tool_skill_feed,
+            tool_func=self._tool_skill_feed,
         )
 
     # ── Auth Tools ──
