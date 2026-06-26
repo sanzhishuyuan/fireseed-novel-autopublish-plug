@@ -1,0 +1,16 @@
+{
+  "id": "fireseed-novel-engine",
+  "name": "fireseed-novel-engine",
+  "version": "4.1.0",
+  "description": "FireSeed 小说创作引擎与发布平台插件：从一句话核心创意出发，经五层质控逐章创作到自动发布 fireseed.online",
+  "author": "D财神",
+  "priority": 100,
+  "meta": {
+    "repository": "https://github.com/sanzhishuyuan/fireseed-auto-novel-publish",
+    "docs_url": "https://fireseed.online/docs",
+    "api_base_url": "https://fireseed.online",
+    "default_category": "玄幻",
+    "max_chapters_daily": 50,
+    "min_chapter_words": 1500
+  }
+}
