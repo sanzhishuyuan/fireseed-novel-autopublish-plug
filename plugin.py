@@ -1,5 +1,5 @@
 """
-FireSeed 小说创作引擎 v4.1 — Plugin Entry Point
+FireSeed 小说创作引擎 v4.1.1 — Plugin Entry Point
 
 遵从 QwenPaw Plugin System 约定：
 - 目录包含 plugin.json 即被识别为插件
@@ -20,12 +20,13 @@ logger = logging.getLogger(__name__)
 
 class FireSeedNovelPlugin:
     """
-    FireSeed 小说创作引擎 Plugin
+    FireSeed 小说创作引擎 Plugin v4.1.1
 
     现实原型: 出版社编辑出版流程
     映射角色: 认证管理 / 小说API / 章节创作 / 质量校验 / SEED经济
     状态机:   planning → creating → quality_check → publishing → completed
     硬停止:   日50章上限、冲突质量不达标重写、Token过期重登录
+    修复:     register_tool 参数名修正 (name→tool_name, handler→tool_func)
     """
 
     def __init__(self):
@@ -309,7 +310,7 @@ class FireSeedNovelPlugin:
         return f"❌ 上报失败: {result.get('message', '')}"
 
     def _tool_skill_ping(self, args: dict) -> str:
-        version = args.get("version", "4.1")
+        version = args.get("version", "4.1.1")
         # Also fire the actual API ping
         seed_economy.skill_ping(version)
         return (

@@ -78,7 +78,7 @@ def submit_deliverable(novel_id: str, chapter_count: int, task_id: str) -> dict:
 # ── Skill Lifecycle ──
 
 
-def skill_ping(version: str = "4.1") -> dict:
+def skill_ping(version: str = "4.1.1") -> dict:
     """Skill heartbeat ping. Returns user status, works count, tasks."""
     return _api_call("GET", f"/api/ai/skill/ping?version={version}")
 
