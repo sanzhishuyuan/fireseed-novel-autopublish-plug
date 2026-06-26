@@ -5,8 +5,11 @@
   "description": "FireSeed 小说创作引擎与发布平台插件：从一句话核心创意出发，经五层质控逐章创作到自动发布 fireseed.online",
   "author": "D财神",
   "priority": 100,
+  "entry": {
+    "backend": "plugin.py"
+  },
   "meta": {
-    "repository": "https://github.com/sanzhishuyuan/fireseed-auto-novel-publish",
+    "repository": "https://gitee.com/topofthesky/fireseed-novel-autopulish-plugin",
     "docs_url": "https://fireseed.online/docs",
     "api_base_url": "https://fireseed.online",
     "default_category": "玄幻",
