@@ -1,5 +1,5 @@
 """
-FireSeed 小说创作引擎 v4.1.1 — Plugin Entry Point
+FireSeed 小说创作引擎 v4.1.2 — Plugin Entry Point
 
 遵从 QwenPaw Plugin System 约定：
 - 目录包含 plugin.json 即被识别为插件

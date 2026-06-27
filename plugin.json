@@ -1,7 +1,7 @@
 {
   "id": "fireseed-novel-engine",
   "name": "fireseed-novel-engine",
-  "version": "4.1.1",
+  "version": "4.1.2",
   "description": "FireSeed 小说创作引擎与发布平台插件：从一句话核心创意出发，经五层质控逐章创作到自动发布 fireseed.online",
   "author": "D财神",
   "priority": 100,
