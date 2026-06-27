@@ -62,3 +62,57 @@ FORBIDDEN_PHRASES = [
     "综上所述",
     "随着……的发展",
 ]
+
+# ── Content Dedup (v4.2) ──
+DEDUP_SIGNATURE_LEN = 15           # 段落签名截取前N字
+DEDUP_HISTORY_WINDOW = 100         # 保留最近的N个段落
+DEDUP_CROSS_CHAPTER_WARN = 0.30    # 跨章重复 ≥30% 警告
+DEDUP_CROSS_CHAPTER_REJECT = 0.70  # 跨章重复 ≥70% 拒绝
+DEDUP_INTRA_CHAPTER_WARN = 0.40    # 章内重复 ≥40% 警告
+DEDUP_INTRA_CHAPTER_REJECT = 0.60  # 章内重复 ≥60% 拒绝
+
+# ── Story Architect (v4.3) ──
+DEFAULT_TARGET_CHAPTERS = 20        # 默认章节数
+TECHNIQUE_HISTORY_WINDOW = 3        # 技巧滑动窗口（前N章）
+
+# 各类型最低困境等级
+GENRE_MIN_DILEMMA = {
+    "热血/爽文":   3,
+    "悬疑/推理":   3,
+    "情感/成长":   2,
+    "轻松/搞笑":   2,
+    "其他":        2,
+}
+
+# 首段4种开启模式
+FIRST_PARAGRAPH_PATTERNS = [
+    "认知缺口 — 让读者立刻产生疑问（如：他推开门的那一刻，就知道自己来晚了。）",
+    "共鸣场景 — 用读者熟悉的场景拉近距离（如：深夜十一点，便利店的关东煮还在咕嘟冒泡。）",
+    "结果先行 — 先抛出结局再回顾过程（如：判决书下来的那天，林深反而笑了。）",
+    "冲突抛出 — 第一句话就是矛盾（如：\"你不能进去。\"守卫拦住了他。）",
+]
+
+FIRST_PARAGRAPH_FORBIDDEN = [
+    "随着……的发展",
+    "在……的背景下",
+    "众所周知",
+    "本文将",
+]
+
+# 尾段4种结束模式
+LAST_PARAGRAPH_PATTERNS = [
+    "闭环回扣 — 回到开头形成呼应（如：他又推开了那扇门，只是这次不同。）",
+    "开放问题 — 留一个悬在空中的问题（如：可她真的会来吗？）",
+    "安静有力 — 一句简单但有分量的话（如：那盏灯，再也没有熄过。）",
+    "果断戛然 — 直接停在最有力量的地方（如：剑落。）",
+]
+
+LAST_PARAGRAPH_FORBIDDEN = [
+    "综上所述",
+    "总而言之",
+    "通过这次经历",
+]
+
+# 句长规则
+SENTENCE_MAX_LEN = 40               # 超过此字数需拆分
+SENTENCE_SHORT_AFTER_LONG = 15      # 长段后跟短句（少于此字数）

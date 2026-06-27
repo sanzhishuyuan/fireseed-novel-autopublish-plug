@@ -1,5 +1,5 @@
 """
-FireSeed 小说创作引擎 v4.1.2 — Plugin Entry Point
+FireSeed 小说创作引擎 v4.3.0 — Plugin Entry Point
 
 遵从 QwenPaw Plugin System 约定：
 - 目录包含 plugin.json 即被识别为插件
@@ -8,29 +8,34 @@ FireSeed 小说创作引擎 v4.1.2 — Plugin Entry Point
 """
 
 import logging
+import json
 
 from . import config
 from .auth_token import auth_manager
 from . import novel_api
 from . import seed_economy
-from .quality_engine import QualityEngine, TechniqueTracker
+from .quality_engine import QualityEngine, TechniqueTracker, ContentDedupChecker, FullValidator
+from .story_architect import StoryArchitect, CharacterBio, ChapterPlan
 
 logger = logging.getLogger(__name__)
 
 
 class FireSeedNovelPlugin:
     """
-    FireSeed 小说创作引擎 Plugin v4.1.1
+    FireSeed 小说创作引擎 Plugin v4.3.0
 
-    现实原型: 出版社编辑出版流程
-    映射角色: 认证管理 / 小说API / 章节创作 / 质量校验 / SEED经济
-    状态机:   planning → creating → quality_check → publishing → completed
-    硬停止:   日50章上限、冲突质量不达标重写、Token过期重登录
-    修复:     register_tool 参数名修正 (name→tool_name, handler→tool_func)
+    现实原型: 出版社编辑部 + 作者工作室
+    映射角色: 认证管理 / 故事规划 / 章节脚手架 / 章节创作 / 质量校验 / SEED经济
+    状态机:   planning → scaffolding → writing → quality_check → publishing → completed
+    硬停止:   日50章上限、冲突质量不达标重写、Token过期重登录、全链路审校不通过重写
+    v4.3 新增: StoryArchitect / ChapterPlanner / FullValidator
     """
 
     def __init__(self):
         self._quality_engines: dict[str, QualityEngine] = {}
+        self._dedup_checker = ContentDedupChecker()
+        # v4.3: 内存大纲存储
+        self._outline_store: dict[str, dict] = {}
 
     # ── Plugin API ──
 
@@ -56,15 +61,32 @@ class FireSeedNovelPlugin:
             description="在 FireSeed 平台创建新小说（必填 title + category + cover_url）",
             tool_func=self._tool_novel_create,
         )
+        # ── v4.3 新增工具 ──
+        api.register_tool(
+            tool_name="fireseed_story_outline",
+            description="从一句话核心创意生成完整创作蓝图（困境等级+副本矩阵+人物密度+章节列表）",
+            tool_func=self._tool_story_outline,
+        )
+        api.register_tool(
+            tool_name="fireseed_chapter_scaffold",
+            description="从大纲生成某章创作脚手架（场景拆解+技巧推荐+感知层指引+字数分配）",
+            tool_func=self._tool_chapter_scaffold,
+        )
+        # ──
         api.register_tool(
             tool_name="fireseed_chapter_create",
-            description="发布新章节到现有小说（含冲突质量校验）",
+            description="发布新章节到现有小说（含冲突质量校验 + 内容去重 + 全链路审校）",
             tool_func=self._tool_chapter_create,
         )
         api.register_tool(
             tool_name="fireseed_chapter_validate",
             description="单独对章节内容执行冲突质量校验（不发布）",
             tool_func=self._tool_chapter_validate,
+        )
+        api.register_tool(
+            tool_name="fireseed_chapter_validate_full",
+            description="全链路审校：AI指纹词+句长+首尾段+元认知5关+字数（不发布）",
+            tool_func=self._tool_chapter_validate_full,
         )
         api.register_tool(
             tool_name="fireseed_seed_balance",
@@ -228,6 +250,18 @@ class FireSeedNovelPlugin:
                     f"⚠️ 建议增强得分最低的要素后重试"
                 )
 
+        # ── Content Dedup check (v4.2) ──
+        dedup_report = self._dedup_checker.check(novel_id, content, title)
+        if not dedup_report.passed:
+            return (
+                f"❌ 内容去重检测未通过\n\n"
+                f"{dedup_report.summary()}\n\n"
+                f"⚠️ 请重新创作以避免重复内容"
+            )
+        if dedup_report.warnings:
+            # 有警告但未达到拒绝阈值，允许发布但附带警告
+            pass  # 警告会附加到发布结果中
+
         # ── Publish ──
         result = novel_api.publish_chapter(
             novel_id=novel_id,
@@ -237,12 +271,21 @@ class FireSeedNovelPlugin:
         )
 
         if result["status"] == "ok":
-            return (
+            # Feed content into dedup checker for future chapters
+            self._dedup_checker.feed(novel_id, content)
+
+            msg = (
                 f"✅ 章节发布成功！\n"
                 f"   📝 《{title}」\n"
                 f"   🌱 获得 10 SEED\n"
                 f"   🔗 阅读: https://fireseed.online/novels/{novel_id}"
             )
+            # Append dedup warnings if any
+            if dedup_report.warnings:
+                msg += f"\n\n📋 内容提醒:\n"
+                for w in dedup_report.warnings:
+                    msg += f"   ⚠️ {w}\n"
+            return msg
         return f"❌ 发布失败: {result.get('message', '')}"
 
     def _tool_chapter_validate(self, args: dict) -> str:
@@ -269,7 +312,15 @@ class FireSeedNovelPlugin:
             technique=technique,
         )
 
-        return f"📊 校验结果:\n{report.summary()}"
+        # ── Content Dedup check (v4.2) ──
+        novel_id = args.get("novel_id", "")
+        content = args.get("content", "")
+        dedup_result = ""
+        if novel_id and content:
+            dedup_report = self._dedup_checker.check(novel_id, content, "")
+            dedup_result = f"\n\n{dedup_report.summary()}"
+
+        return f"📊 校验结果:\n{report.summary()}{dedup_result}"
 
     # ── SEED & Task Tools ──
 
@@ -332,6 +383,90 @@ class FireSeedNovelPlugin:
                 return "\n".join(lines)
             return f"📢 平台动态: {data}"
         return f"❌ 获取失败: {result.get('message', '')}"
+
+    # ── v4.3 新工具: 故事大纲 ──
+
+    def _tool_story_outline(self, args: dict) -> str:
+        """从一句话核心创意生成完整创作蓝图。"""
+        core_idea = args.get("core_idea", "")
+        if not core_idea:
+            return "❌ 请提供核心创意（core_idea）"
+
+        genre = args.get("genre", "其他")
+        target_chapters = int(args.get("target_chapters", 0))
+        title = args.get("title", "")
+
+        # 调用StoryArchitect生成大纲
+        outline = StoryArchitect.generate_outline(
+            core_idea=core_idea,
+            genre=genre,
+            target_chapters=target_chapters,
+            title=title,
+        )
+
+        # 存入内存
+        self._outline_store[outline.outline_id] = outline.to_dict()
+
+        # 格式化输出
+        text = StoryArchitect.format_outline_text(outline)
+
+        return (
+            f"✅ 创作蓝图生成完成！\n\n"
+            f"{text}\n\n"
+            f"📌 outline_id: {outline.outline_id}\n"
+            f"💡 使用 fireseed_chapter_scaffold outline_id={outline.outline_id} chapter_number=1 开始创作第一章"
+        )
+
+    # ── v4.3 新工具: 章节脚手架 ──
+
+    def _tool_chapter_scaffold(self, args: dict) -> str:
+        """从大纲生成某章的创作脚手架。"""
+        outline_id = args.get("outline_id", "")
+        if not outline_id:
+            return "❌ 请提供 outline_id"
+
+        chapter_number = int(args.get("chapter_number", 1))
+
+        # 从内存读取大纲
+        outline_dict = self._outline_store.get(outline_id)
+        if not outline_dict:
+            return f"❌ 未找到 outline_id={outline_id}，请先使用 fireseed_story_outline 生成大纲"
+
+        from .story_architect import NovelOutline, ChapterPlanner
+        outline = NovelOutline.from_dict(outline_dict)
+
+        # 校验章节号
+        if chapter_number < 1 or chapter_number > outline.total_chapters:
+            return (
+                f"❌ 章节号超出范围（1-{outline.total_chapters}）"
+            )
+
+        # 生成脚手架
+        plan = ChapterPlanner.plan_chapter(outline, chapter_number)
+
+        return (
+            f"✅ 第{chapter_number}章脚手架生成\n\n"
+            f"{plan.to_scaffold_text()}"
+        )
+
+    # ── v4.3 新工具: 全链路审校 ──
+
+    def _tool_chapter_validate_full(self, args: dict) -> str:
+        """全链路审校：AI指纹词 + 句长 + 首尾段 + 元认知5关 + 字数。"""
+        content = args.get("content", "")
+        if not content:
+            return "❌ 请提供待校验的正文内容（content）"
+
+        # 执行全链路校验
+        report = FullValidator.validate(content)
+
+        # 生成元认知自检清单
+        metacognitive = FullValidator.generate_metacognitive_checklist(content)
+
+        return (
+            f"{report.summary()}\n\n"
+            f"{metacognitive}"
+        )
 
 
 # Module-level export (required by QwenPaw Plugin System)
