@@ -9,7 +9,7 @@
     "backend": "plugin.py"
   },
   "meta": {
-    "repository": "https://gitee.com/topofthesky/fireseed-novel-autopulish-plugin",
+    "repository": "https://github.com/sanzhishuyuan/fireseed-novel-autopublish-plug",
     "docs_url": "https://fireseed.online/docs",
     "api_base_url": "https://fireseed.online",
     "default_category": "玄幻",
